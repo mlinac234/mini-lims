@@ -1,8 +1,10 @@
+from datetime import datetime, timedelta
+
 import pytest
 
 import database as db
 from app import create_app
-from conftest import login, make_client
+from conftest import CONFIG, login, make_client
 from seed import SAMPLES, seed
 
 
@@ -151,3 +153,50 @@ def test_invalid_correction_changes_nothing(client, value, reason, message):
     assert response.status_code == 400
     assert message in response.text
     assert "7.4 to" not in client.get("/samples/1").text
+
+
+# --- values that cannot be real measurements ---
+
+@pytest.mark.parametrize("parameter, value", [
+    ("pH", "74"), ("pH", "-0.1"), ("pH", "14.1"), ("Nitrate", "-5"),
+    ("Conductivity", "-1"), ("Free residual chlorine", "-0.1"), ("Turbidity", "-1"),
+])
+def test_impossible_result_is_refused(client, parameter, value):
+    response = client.post("/samples/4/results",
+                           data={"parameter": parameter, "value": value})
+    assert response.status_code == 400
+    assert "not possible" in response.text
+
+
+@pytest.mark.parametrize("parameter, value, status", [
+    ("pH", "0", "LOW"), ("pH", "14", "HIGH"), ("Nitrate", "0", "OK"),
+    ("Nitrate", "300", "HIGH"),
+])
+def test_unusual_but_possible_result_is_kept(client, parameter, value, status):
+    page = client.post("/samples/4/results", follow_redirects=True,
+                       data={"parameter": parameter, "value": value}).text
+    assert f">{status}<" in page
+
+
+def test_impossible_correction_changes_nothing(client):
+    response = client.post("/results/1/correct",
+                           data={"value": "74", "reason": "Typing error"})
+    assert response.status_code == 400
+    assert "not possible" in response.text
+    assert "7.4 to" not in client.get("/samples/1").text
+
+
+def test_future_collection_time_is_refused(client):
+    future = (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
+    response = client.post("/samples/new", data={
+        "code": "W-9", "location": "Tap", "collected_at": future})
+    assert response.status_code == 400
+    assert "in the future" in response.text
+
+
+def test_data_is_kept_after_a_restart(client, tmp_path):
+    client.post("/results/1/correct", data={"value": "7.6", "reason": "Repeated"})
+    app = create_app(tmp_path / "test.db", CONFIG)      # the same file as client
+    restarted = app.test_client()
+    login(restarted)
+    assert "7.4 to 7.6" in restarted.get("/samples/1").text

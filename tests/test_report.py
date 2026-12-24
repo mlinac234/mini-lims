@@ -52,3 +52,11 @@ def test_croatian_letters():
     result = {"name": "pH", "value": 7.4, "unit": "pH units",
               "min_limit": 6.5, "max_limit": 9.5, "status": "OK"}
     assert sample["location"] in read_text(build_report(sample, [result], [], "luka"))
+
+
+def test_report_shows_all_data_of_a_sample(client):
+    text = read_text(client.get("/samples/3/report.pdf").data)
+    for expected in ("Location: Storage tank B", "Collected: 2026-12-23 08:45",
+                     "Received by: luka", "pH 6.2 pH units 6.5 to 9.5 LOW",
+                     "NN 64/2023"):
+        assert expected in text
