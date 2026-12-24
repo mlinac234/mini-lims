@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Samples{% endblock %}
+{% block content %}
+<div class="heading">
+  <h1>Samples</h1>
+  <a class="button" href="{{ url_for('sample_new') }}">New sample</a>
+</div>
+{% if samples %}
+<div class="scroll">
+<table>
+  <thead>
+    <tr><th>Sample</th><th>Location</th><th>Collected</th><th>Results</th></tr>
+  </thead>
+  <tbody>
+  {% for s in samples %}
+    <tr>
+      <td><a href="{{ url_for('sample_detail', sample_id=s.id) }}">{{ s.code }}</a></td>
+      <td>{{ s.location }}</td>
+      <td>{{ s.collected_at | replace("T", " ") }}</td>
+      <td>
+        {% if s.result_count == 0 %}<span class="status none">No results</span>
+        {% elif s.failed_count %}<span class="status bad">{{ s.failed_count }} of {{ s.result_count }} out of limits</span>
+        {% else %}<span class="status ok">All {{ s.result_count }} within limits</span>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>No samples yet. Add the first one, or run <code>seed.py</code> for example data.</p>
+{% endif %}
+{% endblock %}

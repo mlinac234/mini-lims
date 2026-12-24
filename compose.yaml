@@ -1,0 +1,11 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"   # reachable only from this computer
+    volumes:
+      - lims-data:/data         # the database survives a new container
+    restart: unless-stopped
+
+volumes:
+  lims-data:

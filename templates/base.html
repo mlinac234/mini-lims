@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Mini LIMS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="{{ url_for('sample_list') }}">Mini LIMS</a>
+      {% if g.user %}
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span>{{ g.user.username }}</span>
+        <button class="plain">Log out</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  <main>
+    {% for message in get_flashed_messages() %}<p class="notice good" role="status">{{ message }}</p>{% endfor %}
+    {% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

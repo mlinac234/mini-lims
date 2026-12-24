@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Correct result{% endblock %}
+{% block content %}
+<p class="back"><a href="{{ url_for('sample_detail', sample_id=result.sample_id) }}">{{ result.code }}</a></p>
+<h1>Correct {{ result.name }}</h1>
+<p class="meta">Current value: {{ "%.10g" | format(result.value) }} {{ result.unit }}. The old value stays in the audit trail.</p>
+<form class="stack" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>New value ({{ result.unit }})
+    <input name="value" value="{{ request.form.value }}" inputmode="decimal" autocomplete="off" required autofocus>
+  </label>
+  <label>Reason
+    <input name="reason" value="{{ request.form.reason }}" autocomplete="off" required>
+  </label>
+  <button>Save correction</button>
+</form>
+{% endblock %}

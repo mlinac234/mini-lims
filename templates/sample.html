@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ sample.code }}{% endblock %}
+{% block content %}
+<p class="back"><a href="{{ url_for('sample_list') }}">All samples</a></p>
+<div class="heading">
+  <h1>{{ sample.code }}</h1>
+  {% if results %}<a class="button" href="{{ url_for('sample_report', sample_id=sample.id) }}" target="_blank">PDF report</a>{% endif %}
+</div>
+<p class="meta">{{ sample.location }}. Collected {{ sample.collected_at | replace("T", " ") }}, received by {{ sample.received_by }}.</p>
+
+<h2>Results</h2>
+{% if results %}
+<div class="scroll">
+<table>
+  <thead>
+    <tr><th>Parameter</th><th class="num">Value</th><th>Unit</th><th>Limits</th><th>Status</th><th><span class="hidden">Action</span></th></tr>
+  </thead>
+  <tbody>
+  {% for r in results %}
+    <tr>
+      <td>{{ r.name }}</td>
+      <td class="num">{{ "%.10g" | format(r.value) }}</td>
+      <td>{{ r.unit }}</td>
+      <td>
+        {%- if r.min_limit is not none and r.max_limit is not none -%}
+          {{ "%.10g to %.10g" | format(r.min_limit, r.max_limit) }}
+        {%- elif r.max_limit is not none -%}max {{ "%.10g" | format(r.max_limit) }}
+        {%- elif r.min_limit is not none -%}min {{ "%.10g" | format(r.min_limit) }}
+        {%- else -%}none{%- endif -%}
+      </td>
+      <td><span class="status {{ 'ok' if r.status == 'OK' else 'bad' }}">{{ r.status }}</span></td>
+      <td class="action"><a href="{{ url_for('result_correct', result_id=r.id) }}" aria-label="Correct {{ r.name }}">Correct</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>No results have been entered for this sample.</p>
+{% endif %}
+
+{% if missing %}
+<h2>Add a result</h2>
+<form class="row" method="post" action="{{ url_for('result_add', sample_id=sample.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Parameter
+    <select name="parameter">
+      {% for p in missing %}<option value="{{ p.name }}" {{ "selected" if p.name == request.form.parameter }}>{{ p.name }} ({{ p.unit }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Value
+    <input name="value" value="{{ request.form.value }}" inputmode="decimal" autocomplete="off" required>
+  </label>
+  <button>Add result</button>
+</form>
+{% endif %}
+
+<h2>Corrections</h2>
+{% if corrections %}
+<div class="scroll">
+<table>
+  <thead>
+    <tr><th>Time (UTC)</th><th>Parameter</th><th>Change</th><th>By</th><th>Reason</th></tr>
+  </thead>
+  <tbody>
+  {% for c in corrections %}
+    <tr>
+      <td>{{ c.changed_at }}</td>
+      <td>{{ c.name }}</td>
+      <td>{{ "%.10g to %.10g" | format(c.old_value, c.new_value) }}</td>
+      <td>{{ c.changed_by }}</td>
+      <td>{{ c.reason }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>No results have been corrected.</p>
+{% endif %}
+{% endblock %}

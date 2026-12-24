@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}New sample{% endblock %}
+{% block content %}
+<p class="back"><a href="{{ url_for('sample_list') }}">All samples</a></p>
+<h1>New sample</h1>
+<form class="stack" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Sample code
+    <input name="code" value="{{ request.form.code }}" placeholder="W-2026-006" required autofocus>
+  </label>
+  <label>Location
+    <input name="location" value="{{ request.form.location }}" required>
+  </label>
+  <label>Collected
+    <input type="datetime-local" name="collected_at" value="{{ request.form.collected_at }}" required>
+  </label>
+  <button>Add sample</button>
+</form>
+{% endblock %}
