@@ -1,6 +1,6 @@
 # Risk analysis
 
-The ratings are the author's estimates for the system **before** the controls in
+The ratings are estimates for the system **before** the controls in
 the last column. They decide how thoroughly each requirement is tested.
 
 ## Method
