@@ -13,11 +13,12 @@ records every correction in an audit trail and creates a PDF report.
 ## Features
 
 - **Samples and results:** entered through web forms, by logged-in users only.
+- **Input check:** impossible values, such as a pH of 74, are refused.
 - **Limit check:** every result is shown as `OK`, `LOW` or `HIGH`. The limits come
   from the Croatian drinking water ordinance (NN 64/2023, Annex I).
 - **Audit trail:** a correction needs a reason and keeps the old value, the new
   value, the user and the time. Database triggers block editing or deleting
-  audit records.
+  audit records, and any change of a result without one.
 - **PDF report:** results, limits, conclusion and corrections of one sample.
 
 ## Run with Docker
@@ -67,10 +68,16 @@ Design decisions:
 - The user name in the audit trail comes from the login, not from the form.
 - Passwords are stored only as hashes, and forms are protected against CSRF.
 
+## Validation exercise
+
+[`docs/validation`](docs/validation/README.md) contains requirements, a risk
+analysis, tests linked to every requirement and a report, modelled on GAMP 5.
+The work found three deviations, which were fixed and tested again.
+
 ## Limitations
 
-This is a learning project, not a validated system, and it must not be used for
-real laboratory decisions. All example data is made up. All users have the same
+This is a learning project, not a system approved for laboratory use, and it must
+not be used for real laboratory decisions. All example data is made up. All users have the same
 rights, limits cannot be edited in the interface, and it runs without HTTPS.
 
 ## License of the fonts
