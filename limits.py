@@ -1,4 +1,21 @@
-"""Decides whether a result is within its limits."""
+"""Decides whether a result is possible and whether it is within its limits."""
+
+# Outside these values a result is a typing error, not a bad sample.
+# (lowest, highest), None = no such value
+POSSIBLE = {
+    "pH": (0, 14),
+    "Conductivity": (0, None),
+    "Free residual chlorine": (0, None),
+    "Nitrate": (0, None),
+    "Turbidity": (0, None),
+}
+
+
+def check_possible(parameter_name, value):
+    """Raise ValueError if the value cannot be a real measurement."""
+    lowest, highest = POSSIBLE[parameter_name]
+    if evaluate(value, lowest, highest) != "OK":
+        raise ValueError(f"{parameter_name} of {value:.10g} is not possible.")
 
 
 def evaluate(value, min_limit, max_limit):

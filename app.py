@@ -192,9 +192,9 @@ def create_app(database=db.DATABASE, config=None):
             reason = required(request.form.get("reason", ""), "Reason")
             if value == result["value"]:
                 raise ValueError("The new value is the same as the current one.")
+            db.correct_result(conn, result_id, value, g.user["username"], reason)
         except ValueError as error:
             return render_template("correct.html", result=result, error=error), 400
-        db.correct_result(conn, result_id, value, g.user["username"], reason)
         flash("Result corrected.")
         return redirect(url_for("sample_detail", sample_id=result["sample_id"]))
 

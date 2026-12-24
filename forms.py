@@ -2,7 +2,7 @@
 message that can be shown on the page."""
 import math
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 def required(text, label):
@@ -27,9 +27,13 @@ def parse_value(text):
 def parse_datetime(text):
     text = required(text, "Collection time")
     try:
-        return datetime.fromisoformat(text).strftime("%Y-%m-%dT%H:%M")
+        time = datetime.fromisoformat(text).replace(tzinfo=None)
     except ValueError:
         raise ValueError("Collection time is not a valid date and time.") from None
+    # One day of tolerance: in Docker the clock runs in UTC, the user's does not.
+    if time > datetime.now() + timedelta(days=1):
+        raise ValueError("Collection time is in the future.")
+    return time.strftime("%Y-%m-%dT%H:%M")
 
 
 def parse_username(text):

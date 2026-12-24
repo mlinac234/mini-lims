@@ -48,3 +48,30 @@ BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
 
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
+
+-- INSERT OR REPLACE would otherwise overwrite a row without a DELETE trigger.
+CREATE TRIGGER IF NOT EXISTS audit_no_replace BEFORE INSERT ON audit_log
+WHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
+
+CREATE TRIGGER IF NOT EXISTS results_no_replace BEFORE INSERT ON results
+WHEN EXISTS (SELECT 1 FROM results WHERE id = NEW.id
+             OR (sample_id = NEW.sample_id AND parameter_id = NEW.parameter_id))
+BEGIN SELECT RAISE(ABORT, 'result already exists'); END;
+
+CREATE TRIGGER IF NOT EXISTS results_no_delete BEFORE DELETE ON results
+BEGIN SELECT RAISE(ABORT, 'results cannot be deleted'); END;
+
+-- Only the value can change, and only if the newest audit record of the
+-- result describes exactly this change. The record is therefore saved first.
+CREATE TRIGGER IF NOT EXISTS results_need_audit BEFORE UPDATE ON results
+WHEN NEW.id IS NOT OLD.id
+  OR NEW.sample_id IS NOT OLD.sample_id
+  OR NEW.parameter_id IS NOT OLD.parameter_id
+  OR NEW.entered_by IS NOT OLD.entered_by
+  OR NEW.entered_at IS NOT OLD.entered_at
+  OR NOT EXISTS (
+      SELECT 1 FROM audit_log
+      WHERE id = (SELECT max(id) FROM audit_log WHERE result_id = OLD.id)
+        AND old_value = OLD.value AND new_value = NEW.value)
+BEGIN SELECT RAISE(ABORT, 'a result can change only with an audit record'); END;

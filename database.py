@@ -4,6 +4,8 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from limits import check_possible
+
 HERE = Path(__file__).parent
 SCHEMA = HERE / "schema.sql"
 
@@ -89,6 +91,7 @@ def add_result(conn, sample_id, parameter_name, value, entered_by):
     ).fetchone()
     if row is None:
         raise ValueError(f"Unknown parameter: {parameter_name}")
+    check_possible(parameter_name, value)
     with transaction(conn):
         cur = conn.execute(
             "INSERT INTO results (sample_id, parameter_id, value, entered_by)"
@@ -102,18 +105,22 @@ def correct_result(conn, result_id, new_value, changed_by, reason):
     """Change a result and record the change. Both happen, or neither does."""
     with transaction(conn):
         row = conn.execute(
-            "SELECT value FROM results WHERE id = ?", (result_id,)
+            "SELECT r.value, p.name FROM results r"
+            " JOIN parameters p ON p.id = r.parameter_id WHERE r.id = ?",
+            (result_id,),
         ).fetchone()
         if row is None:
             raise ValueError(f"Unknown result: {result_id}")
-        conn.execute(
-            "UPDATE results SET value = ? WHERE id = ?", (new_value, result_id)
-        )
+        check_possible(row["name"], new_value)
+        # The audit record comes first: a trigger refuses the change without it.
         conn.execute(
             "INSERT INTO audit_log"
             " (result_id, old_value, new_value, changed_by, reason)"
             " VALUES (?, ?, ?, ?, ?)",
             (result_id, row["value"], new_value, changed_by, reason),
+        )
+        conn.execute(
+            "UPDATE results SET value = ? WHERE id = ?", (new_value, result_id)
         )
 
 
